@@ -35,17 +35,40 @@ logger = logging.getLogger(__name__)
 app = Flask(__name__)
 
 # ✅ CORS CONFIGURATION - ONLY USE Flask-CORS (no @app.after_request)
-CORS(app, 
+default_origins = os.getenv(
+    'UWB_ALLOWED_ORIGINS',
+    'http://localhost,http://127.0.0.1,http://192.168.254.103'
+)
+allowed_origins = [origin.strip() for origin in default_origins.split(',') if origin.strip()]
+
+CORS(
+    app,
     resources={
-        r"/*": {
-            "origins": "*",
-            "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        r"/uwb*": {
+            "origins": allowed_origins,
+            "methods": ["GET", "POST", "OPTIONS"],
             "allow_headers": ["Content-Type", "Authorization", "X-API-Key", "Accept"],
             "expose_headers": ["Content-Length", "X-JSON"],
             "supports_credentials": False,
-            "max_age": 3600
-        }
-    }
+            "max_age": 3600,
+        },
+        r"/uwb_data": {
+            "origins": allowed_origins,
+            "methods": ["POST", "OPTIONS"],
+            "allow_headers": ["Content-Type", "Authorization", "X-API-Key", "Accept"],
+            "expose_headers": ["Content-Length", "X-JSON"],
+            "supports_credentials": False,
+            "max_age": 3600,
+        },
+        r"/dashboard": {
+            "origins": allowed_origins,
+            "methods": ["GET"],
+            "allow_headers": ["Content-Type", "Authorization", "X-API-Key", "Accept"],
+            "expose_headers": ["Content-Length", "X-JSON"],
+            "supports_credentials": False,
+            "max_age": 3600,
+        },
+    },
 )
 
 # Configuration
