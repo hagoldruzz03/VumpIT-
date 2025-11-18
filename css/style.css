@@ -1,0 +1,1194 @@
+/* ============================================
+   ENHANCED REFRESH BUTTON DESIGN
+   ============================================ */
+
+/* Refresh Button - LIQUID GLASS Design - CENTERED AT BOTTOM */
+.refresh-btn {
+    position: fixed;
+    top: -60px; /* Changed from 30px - moved up by 10% */
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, 
+        rgba(255, 255, 255, 0.15) 0%, 
+        rgba(255, 255, 255, 0.08) 100%);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    color: white;
+    padding: 14px 35px; /* Reduced from 18px 45px - smaller size */
+    border-radius: 60px; /* Reduced from 70px */
+    font-size: 14px; /* Reduced from 16px */
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    text-transform: uppercase;
+    letter-spacing: 2.5px; /* Reduced from 3px */
+    z-index: 100;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15),
+                0 4px 16px rgba(255, 140, 66, 0.2),
+                inset 0 1px 1px rgba(255, 255, 255, 0.4),
+                inset 0 -1px 1px rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    gap: 10px; /* Reduced from 12px */
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    position: relative;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Refresh Icon SVG - Liquid Glass Style */
+.refresh-btn::before {
+    content: '';
+    display: block;
+    width: 22px;
+    height: 22px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2'/%3E%3C/svg%3E");
+    background-size: contain;
+    background-repeat: no-repeat;
+    transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+/* Animated liquid shimmer overlay */
+.refresh-btn::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, 
+        transparent 0%, 
+        rgba(255, 255, 255, 0.4) 50%, 
+        transparent 100%);
+    transition: left 0.6s ease;
+    pointer-events: none;
+}
+
+/* Hover Effects - Liquid Glass */
+.refresh-btn:hover {
+    background: linear-gradient(135deg, 
+        rgba(255, 255, 255, 0.25) 0%, 
+        rgba(255, 255, 255, 0.12) 100%);
+    border-color: rgba(255, 255, 255, 0.4);
+    transform: translateX(-50%) translateY(-5px) scale(1.05);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25),
+                0 8px 25px rgba(255, 140, 66, 0.35),
+                inset 0 2px 2px rgba(255, 255, 255, 0.5),
+                inset 0 -2px 2px rgba(0, 0, 0, 0.15),
+                0 0 30px rgba(255, 140, 66, 0.2);
+    letter-spacing: 3.5px;
+}
+
+.refresh-btn:hover::before {
+    transform: rotate(360deg);
+}
+
+.refresh-btn:hover::after {
+    left: 100%;
+}
+
+/* Active/Click State - Liquid Glass */
+.refresh-btn:active {
+    transform: translateX(-50%) translateY(-2px) scale(1.02);
+    background: linear-gradient(135deg, 
+        rgba(255, 255, 255, 0.18) 0%, 
+        rgba(255, 255, 255, 0.1) 100%);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2),
+                0 4px 12px rgba(255, 140, 66, 0.25),
+                inset 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+/* Focus State for Accessibility - Liquid Glass */
+.refresh-btn:focus {
+    outline: none;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15),
+                0 4px 16px rgba(255, 140, 66, 0.2),
+                inset 0 1px 1px rgba(255, 255, 255, 0.4),
+                inset 0 -1px 1px rgba(0, 0, 0, 0.1),
+                0 0 0 4px rgba(255, 255, 255, 0.15);
+}
+
+/* Pulse Glow Animation - Liquid Glass Style */
+@keyframes pulse-glow {
+    0%, 100% {
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15),
+                    0 4px 16px rgba(255, 140, 66, 0.2),
+                    inset 0 1px 1px rgba(255, 255, 255, 0.4),
+                    inset 0 -1px 1px rgba(0, 0, 0, 0.1);
+    }
+    50% {
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2),
+                    0 4px 16px rgba(255, 140, 66, 0.35),
+                    inset 0 1px 1px rgba(255, 255, 255, 0.5),
+                    inset 0 -1px 1px rgba(0, 0, 0, 0.1),
+                    0 0 25px rgba(255, 140, 66, 0.25);
+    }
+}
+
+.refresh-btn {
+    animation: pulse-glow 3.5s ease-in-out infinite;
+}
+
+/* ============================================
+   VERIFICATION MODAL STYLES
+   ============================================ */
+
+/* Verification Modal - Enhanced Design */
+.verification-modal {
+    position: fixed;
+    top: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-120px);
+    z-index: 2000;
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+}
+
+.verification-modal.active {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.verification-content {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    border-radius: 16px;
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(255, 255, 255, 0.4);
+    min-width: 280px;
+}
+
+.verification-modal.checking .verification-content {
+    background: rgba(82, 101, 132, 0.24);
+    box-shadow: 0 12px 40px rgba(59, 131, 246, 0.222),
+                0 0 0 1px rgba(59, 131, 246, 0.325);
+}
+
+.verification-modal.success .verification-content {
+    background: rgba(34, 197, 94, 0.501);
+    box-shadow: 0 12px 40px rgba(34, 197, 94, 0.275),
+                0 0 0 1px rgba(34, 197, 94, 0.274);
+}
+
+/* Enhanced Error State with Better Visual Feedback */
+.verification-modal.error .verification-content {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.9) 0%, rgba(220, 38, 38, 0.9) 100%);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 12px 40px rgba(255, 49, 49, 0.5),
+                0 0 0 2px rgba(239, 68, 68, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.verification-icon {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.verification-spinner {
+    width: 28px;
+    height: 28px;
+    color: white;
+    animation: rotate 1s linear infinite;
+}
+
+.verification-check {
+    width: 28px;
+    height: 28px;
+    color: white;
+    animation: scaleIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.verification-error {
+    width: 28px;
+    height: 28px;
+    color: white;
+    animation: scaleIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes rotate {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes scaleIn {
+    from {
+        transform: scale(0);
+    }
+    to {
+        transform: scale(1);
+    }
+}
+
+.verification-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: white;
+    letter-spacing: 0.3px;
+}
+
+/* ============================================
+   BASE STYLES (PRESERVED FROM ORIGINAL)
+   ============================================ */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    overflow: hidden;
+    min-height: 100vh;
+    position: relative;
+    color: white;
+}
+
+/* Video Background */
+.background-video {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    object-fit: cover;
+    z-index: -2;
+}
+
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: -1;
+}
+
+/* ============================================
+   HEADER STYLES
+   ============================================ */
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 40px;
+    position: relative;
+    z-index: 100;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.logo-image {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+}
+
+.logo span {
+    font-size: clamp(24px, 4vw, 32px);
+    font-weight: 600;
+    color: white;
+    letter-spacing: 1px;
+}
+
+.header-icons {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
+.icon-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.icon-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: scale(1.1);
+}
+
+.icon-btn:active {
+    transform: scale(0.95);
+}
+
+/* Video Tutorial Icon Button */
+.video-tutorial-icon-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 50px;
+}
+
+.video-tutorial-icon-btn img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+}
+
+/* About Us Icon Button */
+.about-us-icon-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 50px;
+}
+
+.about-us-icon-btn img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+}
+
+/* Admin Access Button (Bottom Left) */
+.admin-access-btn {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    width: 35px;
+    height: 35px;
+    background: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    z-index: 90;
+    padding: 0;
+}
+
+.admin-access-btn:hover {
+    transform: scale(1.15);
+}
+
+.admin-access-btn:active {
+    transform: scale(0.9);
+}
+
+.admin-access-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+    opacity: 0.7;
+    transition: opacity 0.3s ease;
+}
+
+.admin-access-btn:hover img {
+    opacity: 1;
+}
+
+/* Hidden RFID Input - Positioned at bottom left corner */
+.rfid-input-hidden {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* ============================================
+   MAIN CONTENT STYLES - UPDATED FOR ALIGNMENT
+   ============================================ */
+
+.container {
+    padding: 20px clamp(20px, 5vw, 60px);
+    min-height: calc(100vh - 90px);
+    display: flex;
+    align-items: center;
+    padding-bottom: 120px;
+}
+
+.content-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: 100%;
+    gap: clamp(30px, 6vw, 60px);
+}
+
+.left-content {
+    flex: 1;
+    max-width: 600px;
+    padding-top: 0;
+}
+
+.left-content h1 {
+    font-size: clamp(36px, 8vw, 64px);
+    font-weight: 700;
+    margin-bottom: 15px;
+    color: white;
+}
+
+.divider {
+    width: clamp(60px, 10vw, 80px);
+    height: 4px;
+    background: #FF8C42;
+    margin-bottom: 25px;
+}
+
+.description {
+    font-size: clamp(14px, 1.5vw, 16px);
+    line-height: 1.7;
+    color: rgb(255, 255, 255);
+    text-align: justify;
+}
+
+/* Arrow Container - MOVED UP BY 20% */
+.arrow-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: -100px; /* Changed from -80px to -100px (20% upward) */
+    margin-bottom: 10px;
+    animation: hoverUpDown 2s ease-in-out infinite;
+    z-index: 10;
+    position: relative;
+}
+
+.arrow-icon {
+    width: clamp(80px, 10vw, 120px);
+    height: clamp(80px, 10vw, 120px);
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+}
+
+@keyframes hoverUpDown {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-15px);
+    }
+}
+
+/* RFID Card - MOVED UP BY 20% */
+.right-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 100px; /* Changed from 80px to 100px (20% upward) */
+    margin-top: -30px; /* Added negative margin to move the entire section up */
+}
+
+.rfid-card {
+    background: rgba(255, 255, 255, 0.218);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: clamp(20px, 4vw, 35px) clamp(30px, 5vw, 50px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(20px, 3vw, 30px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    width: clamp(320px, 38vw, 480px);
+    border: none;
+    transition: all 0.3s ease;
+    margin-top: 0;
+    position: relative;
+    z-index: 5;
+}
+
+.rfid-text-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+.rfid-text {
+    font-size: clamp(28px, 4.5vw, 42px);
+    font-weight: 700;
+    color: white;
+    letter-spacing: 4px;
+    text-align: center;
+}
+
+.rfid-subtext {
+    font-size: clamp(14px, 2vw, 18px);
+    color: rgba(255, 255, 255, 0.85);
+    text-align: center;
+    font-weight: 400;
+}
+
+.rfid-icon {
+    width: clamp(120px, 16vw, 180px);
+    height: clamp(120px, 16vw, 180px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 30px;
+    margin-bottom: -20px;
+}
+
+.rfid-icon img {
+    margin-top: -50px;
+    width: 170%;
+    height: 170%;
+    object-fit: contain;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.8;
+        transform: scale(1.05);
+    }
+}/* ============================================
+   MODAL STYLES
+   ============================================ */
+
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(8px);
+    animation: fadeIn 0.3s ease;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+}
+
+.modal.active {
+    display: flex;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes fadeInFull {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.modal-content {
+    background: white;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 480px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    animation: slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(100px) scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Loading Spinner */
+.loading-spinner {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    z-index: 3000;
+}
+
+.loading-spinner.active {
+    display: flex;
+}
+
+.spinner {
+    width: 60px;
+    height: 60px;
+    border: 5px solid rgba(255, 140, 66, 0.2);
+    border-top: 5px solid #FF8C42;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.loading-spinner p {
+    font-size: 18px;
+    font-weight: 600;
+    color: white;
+    animation: pulse-text 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-text {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+/* ============================================
+   VIDEO TUTORIAL MODAL
+   ============================================ */
+
+.video-tutorial-modal {
+    max-width: 100%;
+    width: 100%;
+    max-height: 100vh;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.9) 0%, rgba(30, 30, 30, 0.95) 100%);
+    color: white;
+    padding: 0;
+    border-radius: 0;
+    animation: fadeInFull 0.4s ease;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.tutorial-modal-video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+}
+
+.tutorial-modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 1;
+}
+
+.tutorial-close-btn {
+    position: absolute;
+    top: 30px;
+    right: 40px;
+    background: rgba(128, 128, 128, 0.6);
+    border: none;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 12px 35px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    z-index: 20;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.tutorial-close-btn:hover {
+    background: rgba(128, 128, 128, 0.8);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.tutorial-close-btn:active {
+    transform: translateY(0);
+}
+
+.tutorial-header {
+    text-align: center;
+    padding: 30px 40px 20px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+}
+
+.tutorial-header h1 {
+    font-size: 38px;
+    font-weight: 800;
+    color: white;
+    margin-bottom: 8px;
+    letter-spacing: 3px;
+    text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.tutorial-subtitle {
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 500;
+    margin-top: 5px;
+}
+
+.tutorial-video-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px 80px 50px;
+    flex: 1;
+    position: relative;
+    z-index: 10;
+    max-height: calc(100vh - 180px);
+}
+
+.tutorial-video {
+    width: 100%;
+    max-width: 900px;
+    max-height: 100%;
+    height: auto;
+    border-radius: 16px;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+    background: #000;
+}
+
+/* ============================================
+   ABOUT US MODAL
+   ============================================ */
+
+.about-modal {
+    max-width: 100%;
+    width: 100%;
+    max-height: 100vh;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.9) 0%, rgba(30, 30, 30, 0.95) 100%);
+    color: white;
+    padding: 0;
+    border-radius: 0;
+    animation: fadeInFull 0.4s ease;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.about-modal-video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+}
+
+.about-modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 1;
+}
+
+.about-close-btn {
+    position: absolute;
+    top: 30px;
+    right: 40px;
+    background: rgba(128, 128, 128, 0.6);
+    border: none;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 12px 35px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    z-index: 20;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.about-close-btn:hover {
+    background: rgba(128, 128, 128, 0.8);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.about-close-btn:active {
+    transform: translateY(0);
+}
+
+.about-header {
+    text-align: center;
+    padding: 40px 40px 40px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+}
+
+.about-header h1 {
+    font-size: 45px;
+    font-weight: 800;
+    color: white;
+    margin-bottom: 20px;
+    letter-spacing: 3px;
+    text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.about-subtitle {
+    margin-top: 15px;
+}
+
+.about-subtitle p {
+    font-size: 24px;
+    color: rgba(255, 255, 255, 0.9);
+    margin: 8px 0;
+    font-weight: 500;
+}
+
+.developers-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 50px;
+    padding: 20px 60px;
+    flex: 1;
+    flex-wrap: nowrap;
+    position: relative;
+    z-index: 10;
+}
+
+.developer-card {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 280px;
+    transition: all 0.3s ease;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    margin-top: -10px;
+}
+
+.developer-card:hover {
+    transform: translateY(-10px);
+    background: rgba(255, 255, 255, 0.15);
+    box-shadow: 0 12px 40px rgba(255, 140, 66, 0.4);
+}
+
+.developer-image-wrapper {
+    width: 180px;
+    height: 180px;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    border: 4px solid rgba(255, 255, 255, 0.2);
+    background: white;
+    flex-shrink: 0;
+}
+
+.developer-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.developer-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: white;
+    text-align: center;
+    line-height: 1.3;
+    margin: 0;
+}
+
+.developer-role {
+    font-size: 17px;
+    color: rgba(255, 255, 255, 0.8);
+    font-weight: 500;
+    text-align: center;
+    margin: 0;
+}
+
+.about-footer {
+    text-align: center;
+    padding: 40px 40px 60px;
+    min-height: 15vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.back-btn {
+    background: rgba(128, 128, 128, 0.6);
+    color: white;
+    border: none;
+    padding: 15px 50px;
+    font-size: 18px;
+    font-weight: 700;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.back-btn:hover {
+    background: rgba(128, 128, 128, 0.8);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.back-btn:active {
+    transform: translateY(-1px);
+}
+
+/* ============================================
+   RESPONSIVE DESIGN
+   ============================================ */
+
+@media (max-width: 768px) {
+    /* Refresh Button - Mobile Adjustments - LIQUID GLASS CENTERED */
+    .refresh-btn {
+        bottom: 48px; /* Adjusted for mobile - 10% upward */
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 12px 30px; /* Made smaller */
+        font-size: 12px; /* Made smaller */
+        letter-spacing: 2px;
+        backdrop-filter: blur(25px) saturate(180%);
+        -webkit-backdrop-filter: blur(25px) saturate(180%);
+    }
+    
+    .refresh-btn:hover {
+        transform: translateX(-50%) translateY(-4px) scale(1.05);
+    }
+    
+    .refresh-btn:active {
+        transform: translateX(-50%) translateY(-2px) scale(1.02);
+    }
+    
+    .refresh-btn::before {
+        width: 16px; /* Smaller icon for mobile */
+        height: 16px;
+    }
+    
+    /* Content Layout */
+    .content-wrapper {
+        flex-direction: column;
+        gap: 40px;
+        align-items: center;
+    }
+    
+    .left-content {
+        max-width: 100%;
+        text-align: center;
+    }
+    
+    .description {
+        text-align: center;
+    }
+    
+    /* Arrow - Mobile Adjusted for 20% upward movement */
+    .arrow-container {
+        margin-top: -76px; /* Changed from -60px (20% upward from original mobile value) */
+        margin-bottom: 20px;
+    }
+    
+    /* Right Content - Mobile Adjusted for 20% upward movement */
+    .right-content {
+        margin-bottom: 76px; /* Changed from 60px (20% upward from original mobile value) */
+        margin-top: -24px; /* Adjusted for mobile */
+    }
+    
+    .rfid-card {
+        width: 100%;
+        max-width: 380px;
+    }
+    
+    .container {
+        padding-bottom: 100px;
+    }
+    
+    /* Modal Adjustments */
+    .developers-container {
+        flex-direction: column;
+        gap: 30px;
+        padding: 20px;
+    }
+    
+    .verification-modal {
+        top: 20px;
+    }
+    
+    .verification-content {
+        min-width: auto;
+        padding: 14px 22px;
+    }
+    
+    .tutorial-video-container {
+        padding: 20px 20px 40px;
+    }
+    
+    .tutorial-header h1 {
+        font-size: 36px;
+    }
+    
+    .tutorial-subtitle {
+        font-size: 16px;
+    }
+    
+    .tutorial-close-btn,
+    .about-close-btn {
+        top: 20px;
+        right: 20px;
+        padding: 10px 25px;
+        font-size: 14px;
+    }
+}
+
+/* ============================================
+   TABLET ADJUSTMENTS (768px - 1024px)
+   ============================================ */
+
+@media (min-width: 768px) and (max-width: 1024px) {
+    .refresh-btn {
+        bottom: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 17px 40px;
+        font-size: 15px;
+        backdrop-filter: blur(28px) saturate(180%);
+        -webkit-backdrop-filter: blur(28px) saturate(180%);
+    }
+    
+    .refresh-btn:hover {
+        transform: translateX(-50%) translateY(-4px) scale(1.05);
+    }
+    
+    .refresh-btn:active {
+        transform: translateX(-50%) translateY(-2px) scale(1.02);
+    }
+    
+    .developers-container {
+        gap: 40px;
+    }
+    
+    .developer-card {
+        width: 240px;
+    }
+    
+    .developer-image-wrapper {
+        width: 160px;
+        height: 160px;
+    }
+    
+    /* Arrow and RFID Card - Tablet Adjustments */
+    .arrow-container {
+        margin-top: -90px;
+    }
+    
+    .right-content {
+        margin-bottom: 90px;
+        margin-top: -24px;
+    }
+}
+
+/* ============================================
+   ACCESSIBILITY IMPROVEMENTS
+   ============================================ */
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .refresh-btn {
+        border-width: 3px;
+        font-weight: 800;
+    }
+    
+    .verification-modal.error .verification-content {
+        border-width: 2px;
+    }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    .refresh-btn,
+    .refresh-btn::before,
+    .refresh-btn::after,
+    .verification-modal,
+    .arrow-icon,
+    .rfid-icon img {
+        animation: none;
+        transition: none;
+    }
+    
+    .refresh-btn:hover::before {
+        transform: none;
+    }
+}
+
+/* Print styles */
+@media print {
+    .refresh-btn,
+    .verification-modal,
+    .icon-btn,
+    .admin-access-btn {
+        display: none;
+    }
+}

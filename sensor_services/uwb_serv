@@ -1,0 +1,543 @@
+#!/usr/bin/env python3
+"""
+VumpIT UWB Server
+Receives UWB sensor data and weight measurements
+Performs 3D trilateration and publishes to sensor ingest API
+"""
+
+from flask import Flask, request, jsonify, render_template
+import numpy as np
+import math
+import requests
+import threading
+import time
+import os
+from datetime import datetime
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+# Initialize Flask app
+app = Flask(__name__)
+
+# Set template folder (optional, for dashboard)
+app.template_folder = os.path.join(os.path.dirname(__file__), 'templates')
+
+# -----------------------------
+# Configuration
+# -----------------------------
+class Config:
+    """Server configuration from environment variables"""
+    
+    # Server settings
+    HOST = os.getenv('UWB_SERVER_HOST', '0.0.0.0')
+    PORT = int(os.getenv('UWB_SERVER_PORT', 5000))
+    DEBUG = os.getenv('UWB_SERVER_DEBUG', 'False').lower() == 'true'
+    
+    # Sensor Ingest API settings
+    INGEST_API_URL = os.getenv('API_BASE_URL', 'http://localhost:5001/api/v1') + '/sensor/publish'
+    API_KEY = os.getenv('SENSOR_API_KEY', 'vumpit_dev_key_2024_CHANGE_IN_PRODUCTION')
+    DEVICE_ID = os.getenv('DEVICE_ID', 'raspi01')
+    PUBLISH_ENABLED = os.getenv('PUBLISH_ENABLED', 'True').lower() == 'true'
+    
+    # Anchor positions (in meters)
+    ANCHOR_A = np.array([0.0, 0.0, 0.4])
+    ANCHOR_B = np.array([2.0, 0.0, 0.4])
+    ANCHOR_C = np.array([1.0, 1.5, 3.66])
+    
+    # Request timeout
+    REQUEST_TIMEOUT = 5  # seconds
+
+# -----------------------------
+# Thread-safe data store
+# -----------------------------
+class DataStore:
+    """Thread-safe storage for sensor readings"""
+    
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._data = {
+            "A": None,
+            "B": None,
+            "C": None,
+            "x": None,
+            "y": None,
+            "z": None,
+            "weight": None,
+            "last_update": None,
+            "current_user_id": None
+        }
+    
+    def update(self, key, value):
+        """Update a single value"""
+        with self._lock:
+            self._data[key] = value
+            self._data["last_update"] = datetime.now().isoformat()
+    
+    def update_multiple(self, updates):
+        """Update multiple values atomically"""
+        with self._lock:
+            self._data.update(updates)
+            self._data["last_update"] = datetime.now().isoformat()
+    
+    def get_all(self):
+        """Get all data safely"""
+        with self._lock:
+            return self._data.copy()
+    
+    def get(self, key, default=None):
+        """Get a single value"""
+        with self._lock:
+            return self._data.get(key, default)
+    
+    def set_user(self, user_id):
+        """Set current user"""
+        with self._lock:
+            self._data["current_user_id"] = user_id
+            print(f"📝 Current user set to: {user_id}")
+    
+    def clear_user(self):
+        """Clear current user"""
+        with self._lock:
+            self._data["current_user_id"] = None
+            print("🗑️  Current user cleared")
+
+# Initialize data store
+data_store = DataStore()
+
+# -----------------------------
+# UWB Trilateration Function
+# -----------------------------
+def trilaterate_3d(rA, rB, rC):
+    """
+    3D trilateration using three anchor points
+    
+    Args:
+        rA, rB, rC: Distances from tag to anchors A, B, C (in meters)
+    
+    Returns:
+        tuple: (x, y, z) coordinates in meters
+    """
+    try:
+        A_pos = Config.ANCHOR_A
+        B_pos = Config.ANCHOR_B
+        C_pos = Config.ANCHOR_C
+        
+        # Step 1: Create basis vectors
+        ex = (B_pos - A_pos)
+        ex_norm = np.linalg.norm(ex)
+        
+        if ex_norm == 0:
+            raise ValueError("Anchors A and B are at the same position")
+        
+        ex = ex / ex_norm
+        
+        i = np.dot(ex, C_pos - A_pos)
+        
+        temp = C_pos - A_pos - i * ex
+        temp_norm = np.linalg.norm(temp)
+        
+        if temp_norm == 0:
+            raise ValueError("Anchors are collinear")
+        
+        ey = temp / temp_norm
+        ez = np.cross(ex, ey)
+        
+        # Step 2: Distances between anchors
+        d = np.linalg.norm(B_pos - A_pos)
+        j = np.dot(ey, C_pos - A_pos)
+        
+        # Step 3: Solve trilateration equations
+        x = (rA**2 - rB**2 + d**2) / (2 * d)
+        y = (rA**2 - rC**2 + i**2 + j**2 - 2 * i * x) / (2 * j)
+        
+        # z has ± solution; choose positive (higher) for above-ground measurements
+        z_sq = rA**2 - x**2 - y**2
+        
+        if z_sq < 0:
+            # Measurement error - distances don't form valid triangle
+            print(f"⚠️  Warning: Invalid trilateration (z² = {z_sq:.4f}), using abs value")
+            z_sq = abs(z_sq)
+        
+        z = math.sqrt(z_sq)
+        
+        # Step 4: Convert to global XYZ coordinates
+        position = A_pos + x * ex + y * ey + z * ez
+        
+        return float(position[0]), float(position[1]), float(position[2])
+        
+    except Exception as e:
+        print(f"❌ Trilateration error: {e}")
+        return None, None, None
+
+# -----------------------------
+# Data Validation
+# -----------------------------
+def validate_distance(distance, min_val=0.1, max_val=10.0):
+    """Validate UWB distance measurement"""
+    try:
+        d = float(distance)
+        if min_val <= d <= max_val:
+            return True, d
+        else:
+            return False, None
+    except (ValueError, TypeError):
+        return False, None
+
+def validate_weight(weight, min_val=0.0, max_val=500.0):
+    """Validate weight measurement"""
+    try:
+        w = float(weight)
+        if min_val <= w <= max_val:
+            return True, w
+        else:
+            return False, None
+    except (ValueError, TypeError):
+        return False, None
+
+# -----------------------------
+# Publish to Sensor Ingest API
+# -----------------------------
+def publish_to_ingest_api(measurement_data):
+    """
+    Publish measurement data to the sensor ingest API
+    Runs in background thread to avoid blocking
+    """
+    if not Config.PUBLISH_ENABLED:
+        print("ℹ️  Publishing disabled in config")
+        return
+    
+    try:
+        # Prepare payload
+        payload = {
+            "api_key": Config.API_KEY,
+            "device_id": Config.DEVICE_ID,
+            "timestamp": datetime.now().isoformat()
+        }
+        
+        # Add user_id if available
+        current_user = data_store.get("current_user_id")
+        if current_user:
+            payload["user_id"] = current_user
+        
+        # Add measurement data
+        payload.update(measurement_data)
+        
+        # Send POST request
+        response = requests.post(
+            Config.INGEST_API_URL,
+            json=payload,
+            headers={
+                "X-API-Key": Config.API_KEY,
+                "Content-Type": "application/json"
+            },
+            timeout=Config.REQUEST_TIMEOUT
+        )
+        
+        if response.status_code == 201:
+            print(f"✅ Published to ingest API: {measurement_data.get('measurement_type')}")
+            return True
+        else:
+            print(f"⚠️  Ingest API returned {response.status_code}: {response.text}")
+            return False
+            
+    except requests.exceptions.Timeout:
+        print(f"⏱️  Timeout publishing to ingest API")
+        return False
+    except requests.exceptions.ConnectionError:
+        print(f"🔌 Connection error: Ingest API unavailable at {Config.INGEST_API_URL}")
+        return False
+    except requests.exceptions.RequestException as e:
+        print(f"❌ Failed to publish to ingest API: {e}")
+        return False
+    except Exception as e:
+        print(f"❌ Unexpected error publishing data: {e}")
+        return False
+
+# -----------------------------
+# Flask Routes
+# -----------------------------
+
+@app.route('/uwb_data', methods=['POST'])
+def uwb_data():
+    """
+    Receive UWB distance measurements and/or weight data
+    Automatically publishes to sensor ingest API
+    """
+    form = request.form
+    published_data = []
+    errors = []
+
+    # --- Handle UWB distances ---
+    if "A" in form and "B" in form and "C" in form:
+        # Validate distances
+        valid_A, dist_A = validate_distance(form["A"])
+        valid_B, dist_B = validate_distance(form["B"])
+        valid_C, dist_C = validate_distance(form["C"])
+        
+        if not all([valid_A, valid_B, valid_C]):
+            errors.append("Invalid UWB distance values")
+            print(f"❌ Invalid UWB distances: A={form.get('A')}, B={form.get('B')}, C={form.get('C')}")
+        else:
+            try:
+                # Compute 3D trilateration
+                x, y, z = trilaterate_3d(dist_A, dist_B, dist_C)
+                
+                if x is not None and y is not None and z is not None:
+                    # Update data store
+                    data_store.update_multiple({
+                        "A": round(dist_A, 2),
+                        "B": round(dist_B, 2),
+                        "C": round(dist_C, 2),
+                        "x": round(x, 2),
+                        "y": round(y, 2),
+                        "z": round(z, 2)
+                    })
+                    
+                    # Prepare position data for publishing
+                    position_data = {
+                        "measurement_type": "position",
+                        "x": round(x, 2),
+                        "y": round(y, 2),
+                        "z": round(z, 2),
+                        "height": round(z * 100, 2)  # Convert meters to cm
+                    }
+                    
+                    # Publish in background thread
+                    threading.Thread(
+                        target=publish_to_ingest_api,
+                        args=(position_data,),
+                        daemon=True
+                    ).start()
+                    
+                    published_data.append("position")
+                    print(f"📍 UWB Position: x={x:.2f}, y={y:.2f}, z={z:.2f} m (height={z*100:.2f} cm)")
+                else:
+                    errors.append("Trilateration failed")
+                    
+            except Exception as e:
+                errors.append(f"UWB processing error: {str(e)}")
+                print(f"❌ Error processing UWB data: {e}")
+
+    # --- Handle weight data ---
+    if "weight" in form:
+        valid_weight, weight_val = validate_weight(form["weight"])
+        
+        if not valid_weight:
+            errors.append("Invalid weight value")
+            print(f"❌ Invalid weight: {form.get('weight')}")
+        else:
+            try:
+                # Update data store
+                data_store.update("weight", round(weight_val, 2))
+                
+                # Prepare weight data for publishing
+                weight_data = {
+                    "measurement_type": "weight",
+                    "weight": round(weight_val, 2)
+                }
+                
+                # Publish in background thread
+                threading.Thread(
+                    target=publish_to_ingest_api,
+                    args=(weight_data,),
+                    daemon=True
+                ).start()
+                
+                published_data.append("weight")
+                print(f"⚖️  Weight: {weight_val:.2f} kg")
+                
+            except Exception as e:
+                errors.append(f"Weight processing error: {str(e)}")
+                print(f"❌ Error processing weight: {e}")
+
+    # Return response
+    response = {
+        "success": len(errors) == 0,
+        "published": published_data if Config.PUBLISH_ENABLED else [],
+    }
+    
+    if errors:
+        response["errors"] = errors
+    
+    return jsonify(response), 200 if response["success"] else 400
+
+
+@app.route('/uwb', methods=['GET'])
+def get_data():
+    """
+    Return current sensor readings
+    Used by existing dashboard and polling clients
+    """
+    return jsonify(data_store.get_all())
+
+
+@app.route('/uwb/set_user', methods=['POST'])
+def set_user():
+    """
+    Set the current user being measured
+    This associates subsequent measurements with a specific student
+    """
+    try:
+        # Accept both JSON and form data
+        if request.is_json:
+            data = request.get_json()
+        else:
+            data = request.form
+        
+        user_id = data.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                "success": False,
+                "error": "user_id required"
+            }), 400
+        
+        # Validate user_id format (basic validation)
+        user_id = str(user_id).strip()
+        if len(user_id) < 3 or len(user_id) > 50:
+            return jsonify({
+                "success": False,
+                "error": "user_id must be 3-50 characters"
+            }), 400
+        
+        data_store.set_user(user_id)
+        
+        return jsonify({
+            "success": True,
+            "user_id": user_id,
+            "message": "User ID set successfully"
+        })
+        
+    except Exception as e:
+        print(f"❌ Error setting user: {e}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
+@app.route('/uwb/clear_user', methods=['POST'])
+def clear_user():
+    """
+    Clear the current user after measurement session ends
+    """
+    try:
+        data_store.clear_user()
+        
+        return jsonify({
+            "success": True,
+            "message": "User ID cleared"
+        })
+        
+    except Exception as e:
+        print(f"❌ Error clearing user: {e}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
+@app.route('/dashboard')
+def dashboard():
+    """
+    Optional dashboard UI (requires templates/dashboard.html)
+    """
+    try:
+        return render_template('dashboard.html')
+    except Exception as e:
+        print(f"⚠️  Dashboard template not found: {e}")
+        return jsonify({
+            "error": "Dashboard not available",
+            "message": "Create templates/dashboard.html to use this feature"
+        }), 404
+
+
+@app.route('/health', methods=['GET'])
+def health():
+    """Health check endpoint"""
+    data = data_store.get_all()
+    
+    return jsonify({
+        "status": "healthy",
+        "service": "uwb-server",
+        "version": "1.0.0",
+        "port": Config.PORT,
+        "config": {
+            "ingest_api_url": Config.INGEST_API_URL,
+            "publish_enabled": Config.PUBLISH_ENABLED,
+            "device_id": Config.DEVICE_ID
+        },
+        "current_state": {
+            "last_update": data.get("last_update"),
+            "current_user": data.get("current_user_id"),
+            "has_position": data.get("z") is not None,
+            "has_weight": data.get("weight") is not None
+        }
+    })
+
+
+@app.route('/', methods=['GET'])
+def index():
+    """Root endpoint - basic info"""
+    return jsonify({
+        "service": "VumpIT UWB Server",
+        "version": "1.0.0",
+        "endpoints": {
+            "POST /uwb_data": "Submit sensor measurements",
+            "GET /uwb": "Get current readings",
+            "POST /uwb/set_user": "Set current user",
+            "POST /uwb/clear_user": "Clear current user",
+            "GET /health": "Health check",
+            "GET /dashboard": "Dashboard UI (if available)"
+        }
+    })
+
+
+# -----------------------------
+# Error Handlers
+# -----------------------------
+
+@app.errorhandler(404)
+def not_found(error):
+    return jsonify({
+        "error": "Endpoint not found",
+        "available_endpoints": ["/uwb_data", "/uwb", "/health", "/dashboard"]
+    }), 404
+
+
+@app.errorhandler(500)
+def internal_error(error):
+    print(f"❌ Internal server error: {error}")
+    return jsonify({
+        "error": "Internal server error",
+        "message": "Check server logs for details"
+    }), 500
+
+
+# -----------------------------
+# Run Server
+# -----------------------------
+if __name__ == '__main__':
+    print("=" * 70)
+    print("🚀 VumpIT UWB Server Starting")
+    print("=" * 70)
+    print(f"Host:              {Config.HOST}")
+    print(f"Port:              {Config.PORT}")
+    print(f"Debug:             {Config.DEBUG}")
+    print(f"Device ID:         {Config.DEVICE_ID}")
+    print(f"Ingest API:        {Config.INGEST_API_URL}")
+    print(f"Auto-publish:      {Config.PUBLISH_ENABLED}")
+    print(f"API Key:           {Config.API_KEY[:20]}..." if len(Config.API_KEY) > 20 else Config.API_KEY)
+    print("=" * 70)
+    print(f"📡 Listening for sensor data at http://{Config.HOST}:{Config.PORT}")
+    print(f"🔧 Health check: http://{Config.HOST}:{Config.PORT}/health")
+    print("=" * 70)
+    
+    app.run(
+        host=Config.HOST,
+        port=Config.PORT,
+        debug=Config.DEBUG,
+        threaded=True  # Enable threading for concurrent requests
+    )

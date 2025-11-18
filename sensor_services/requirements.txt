@@ -1,0 +1,13 @@
+cat > requirements.txt << 'EOF'
+Flask==3.0.0
+Flask-CORS==4.0.0
+Flask-SocketIO==5.3.5
+python-socketio==5.10.0
+python-engineio==4.8.0
+mysql-connector-python==8.2.0
+python-dotenv==1.0.0
+requests==2.31.0
+numpy==1.26.0
+eventlet==0.33.3
+urllib3==2.1.0
+EOF
