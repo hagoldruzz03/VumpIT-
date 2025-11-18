@@ -12,6 +12,16 @@ let currentEditUserId = null;
 let userToDelete = null;
 let allUsers = [];
 
+const UWB_DEFAULT_ENDPOINT = 'http://192.168.18.118:5000/uwb';
+const UWB_DEFAULT_POLL_MS = 2000;
+const uwbState = {
+    endpoint: UWB_DEFAULT_ENDPOINT,
+    pollMs: UWB_DEFAULT_POLL_MS,
+    intervalId: null,
+    elements: null,
+    isFetching: false
+};
+
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
     console.log('🚀 Admin Interface: Initializing with cascading delete...');
@@ -120,6 +130,7 @@ async function initializeAdmin() {
     
     await loadUsers();
     attachEventListeners();
+    setupLiveUwbFeed();
 }
 
 // Attach event listeners
@@ -231,6 +242,191 @@ function attachEventListeners() {
                 hideLogoutConfirmModal();
             }
         });
+    }
+}
+
+// Connects the dashboard to the Raspberry Pi `/uwb` endpoint
+function setupLiveUwbFeed() {
+    const panel = document.getElementById('uwbPanel');
+    if (!panel) {
+        console.warn('UWB panel not found - skipping live feed setup');
+        return;
+    }
+    
+    const endpointAttr = panel.dataset.endpoint ? panel.dataset.endpoint.trim() : '';
+    const pollAttr = parseInt(panel.dataset.pollInterval, 10);
+    
+    uwbState.endpoint = endpointAttr || UWB_DEFAULT_ENDPOINT;
+    uwbState.pollMs = Number.isFinite(pollAttr) && pollAttr >= 500 ? pollAttr : UWB_DEFAULT_POLL_MS;
+    
+    const fields = {};
+    panel.querySelectorAll('[data-uwb-field]').forEach(el => {
+        const key = el.dataset.uwbField;
+        if (key) {
+            fields[key] = el;
+            el.textContent = '--';
+        }
+    });
+    
+    uwbState.elements = {
+        panel,
+        status: panel.querySelector('[data-uwb-status]'),
+        error: panel.querySelector('[data-uwb-error]'),
+        fields
+    };
+    
+    updateUwbStatus('Connecting to sensor...', 'idle');
+    toggleUwbError();
+    startUwbPolling();
+}
+
+function startUwbPolling() {
+    if (!uwbState.endpoint || !uwbState.elements) {
+        return;
+    }
+    
+    if (uwbState.intervalId) {
+        clearInterval(uwbState.intervalId);
+    }
+    
+    fetchUwbData();
+    uwbState.intervalId = setInterval(fetchUwbData, uwbState.pollMs);
+}
+
+async function fetchUwbData() {
+    if (!uwbState.elements || !uwbState.endpoint) {
+        return;
+    }
+
+    if (uwbState.isFetching) {
+        return;
+    }
+    
+    uwbState.isFetching = true;
+    
+    try {
+        const response = await fetch(uwbState.endpoint, {
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-store'
+        });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        
+        const payload = await response.json();
+        if (!payload.success) {
+            throw new Error(payload.error || 'Sensor error');
+        }
+        
+        const data = payload.data || {};
+        populateUwbFields(data);
+        
+        const updatedAt = data.last_update || payload.timestamp;
+        if (updatedAt) {
+            updateUwbStatus(`Live • ${formatUwbTimestamp(updatedAt)}`, 'live');
+        } else {
+            updateUwbStatus('Live • awaiting timestamp', 'live');
+        }
+        
+        toggleUwbError();
+    } catch (error) {
+        console.error('UWB fetch failed:', error);
+        updateUwbStatus('Sensor offline', 'error');
+        toggleUwbError(error.message || 'Unable to reach Raspberry Pi');
+    } finally {
+        uwbState.isFetching = false;
+    }
+}
+
+function populateUwbFields(data) {
+    if (!uwbState.elements || !uwbState.elements.fields) {
+        return;
+    }
+    
+    Object.keys(uwbState.elements.fields).forEach(key => {
+        setUwbFieldValue(key, data[key]);
+    });
+}
+
+function setUwbFieldValue(field, value) {
+    const target = uwbState.elements.fields[field];
+    if (!target) return;
+    
+    if (value === undefined || value === null || value === '') {
+        target.textContent = '--';
+        return;
+    }
+    
+    if (['A', 'B', 'C', 'x', 'y', 'z'].includes(field)) {
+        target.textContent = formatUwbNumber(value, 2);
+        return;
+    }
+    
+    if (field === 'weight') {
+        target.textContent = formatUwbNumber(value, 1);
+        return;
+    }
+    
+    if (field === 'last_update') {
+        target.textContent = formatUwbTimestamp(value);
+        return;
+    }
+    
+    target.textContent = value;
+}
+
+function updateUwbStatus(message, state = 'idle') {
+    if (!uwbState.elements || !uwbState.elements.status) {
+        return;
+    }
+    
+    const statusEl = uwbState.elements.status;
+    statusEl.textContent = message;
+    statusEl.classList.remove('live', 'error');
+    
+    if (state === 'live') {
+        statusEl.classList.add('live');
+    } else if (state === 'error') {
+        statusEl.classList.add('error');
+    }
+}
+
+function toggleUwbError(message = '') {
+    if (!uwbState.elements || !uwbState.elements.error) {
+        return;
+    }
+    
+    if (message) {
+        uwbState.elements.error.textContent = message;
+        uwbState.elements.error.hidden = false;
+    } else {
+        uwbState.elements.error.textContent = '';
+        uwbState.elements.error.hidden = true;
+    }
+}
+
+function formatUwbNumber(value, decimals = 2) {
+    const num = Number(value);
+    return Number.isFinite(num) ? num.toFixed(decimals) : value;
+}
+
+function formatUwbTimestamp(value) {
+    try {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) {
+            return value;
+        }
+        return date.toLocaleString(undefined, {
+            hour12: true,
+            hour: 'numeric',
+            minute: '2-digit',
+            second: '2-digit',
+            month: 'short',
+            day: 'numeric'
+        });
+    } catch (error) {
+        return value;
     }
 }
 

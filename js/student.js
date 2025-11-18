@@ -18,6 +18,9 @@ let deviceCheckInterval = null;
 // 🔴 NEW: REAL-TIME SENSOR CLIENT
 let sensorClient = null;
 let isReceivingLiveData = false;
+let uwbPollTimer = null;
+let useUwbPolling = false;
+let latestUwbPayload = null;
 
 // Measurement state
 let measurementState = {
@@ -44,10 +47,10 @@ const API_ENDPOINTS = {
 
 // 🔴 SENSOR CONFIGURATION - UPDATE THESE IP ADDRESSES!
 const SENSOR_CONFIG = {
-    UWB_SERVER: 'http://192.168.254.103:5000',  // ⚠️ CHANGE TO YOUR PI'S IP
-    INGEST_API: 'http://192.168.254.103:5001',   // ⚠️ CHANGE TO YOUR PI'S IP
+    UWB_SERVER: 'http://192.168.18.118:5000',  // ⚠️ CHANGE TO YOUR PI'S IP
+    INGEST_API: 'http://192.168.18.118:5001',   // ⚠️ CHANGE TO YOUR PI'S IP
     PHP_BRIDGE: 'api/sensor_data.php',
-    WEBSOCKET: 'ws://192.168.254.103:5001',      // ⚠️ CHANGE TO YOUR PI'S IP
+    WEBSOCKET: 'ws://192.168.18.118:5001',      // ⚠️ CHANGE TO YOUR PI'S IP
     POLL_INTERVAL_ACTIVE: 500,    // Poll every 0.5 seconds during measurement
     POLL_INTERVAL_IDLE: 2000,     // Poll every 2 seconds when idle
     MEASUREMENT_TIMEOUT: 10000,   // 10 seconds timeout for measurements
@@ -55,10 +58,181 @@ const SENSOR_CONFIG = {
     WEIGHT_MAX: 200,
     HEIGHT_MIN: 100,
     HEIGHT_MAX: 250,
-    COORDINATE_MAX: 10
+    COORDINATE_MAX: 10,
+    UWB_POLL_ENDPOINT: '/uwb',
+    UWB_POLL_FAILOVER_MS: 2000
 };
 
 // ========================================
+const studentUwbPanelState = {
+    endpoint: null,
+    pollMs: SENSOR_CONFIG.POLL_INTERVAL_IDLE,
+    intervalId: null,
+    isFetching: false,
+    elements: null
+};
+// ========================================
+// LIVE UWB PANEL FEED (mirrors admin.js)
+// ========================================
+function initializeStudentUwbPanel() {
+    const panel = document.getElementById('studentUwbPanel');
+    if (!panel) {
+        return;
+    }
+    const endpointAttr = panel.dataset.endpoint ? panel.dataset.endpoint.trim() : '';
+    const pollAttr = parseInt(panel.dataset.pollInterval, 10);
+    studentUwbPanelState.endpoint = endpointAttr || `${SENSOR_CONFIG.UWB_SERVER}${SENSOR_CONFIG.UWB_POLL_ENDPOINT}`;
+    studentUwbPanelState.pollMs = Number.isFinite(pollAttr) && pollAttr >= 500
+        ? pollAttr
+        : SENSOR_CONFIG.POLL_INTERVAL_IDLE;
+    const fields = {};
+    panel.querySelectorAll('[data-uwb-field]').forEach(el => {
+        const key = el.dataset.uwbField;
+        if (key) {
+            fields[key] = el;
+        }
+    });
+    studentUwbPanelState.elements = {
+        panel,
+        fields,
+        status: panel.querySelector('[data-uwb-status]'),
+        error: panel.querySelector('[data-uwb-error]')
+    };
+    updateStudentUwbStatus('Connecting to sensor...', 'idle');
+    toggleStudentUwbError();
+    startStudentUwbPanelPolling();
+}
+function startStudentUwbPanelPolling() {
+    if (!studentUwbPanelState.endpoint || !studentUwbPanelState.elements) {
+        return;
+    }
+    if (studentUwbPanelState.intervalId) {
+        clearInterval(studentUwbPanelState.intervalId);
+    }
+    fetchStudentUwbPanelData();
+    studentUwbPanelState.intervalId = setInterval(fetchStudentUwbPanelData, studentUwbPanelState.pollMs);
+}
+async function fetchStudentUwbPanelData() {
+    if (!studentUwbPanelState.endpoint || !studentUwbPanelState.elements) {
+        return;
+    }
+    if (studentUwbPanelState.isFetching) {
+        return;
+    }
+    studentUwbPanelState.isFetching = true;
+    try {
+        const response = await fetch(studentUwbPanelState.endpoint, {
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-store'
+        });
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        const payload = await response.json();
+        if (!payload.success) {
+            throw new Error(payload.error || 'Sensor error');
+        }
+        const data = payload.data || {};
+        latestUwbPayload = data;
+        populateStudentUwbFields(data);
+        const updatedAt = data.last_update || payload.timestamp;
+        if (updatedAt) {
+            updateStudentUwbStatus(`Live • ${formatUwbTimestamp(updatedAt)}`, 'live');
+        } else {
+            updateStudentUwbStatus('Live • awaiting timestamp', 'live');
+        }
+        toggleStudentUwbError();
+        if (isMeasurementModalOpen()) {
+            handleSensorData(data);
+        }
+    } catch (error) {
+        console.error('UWB panel fetch failed:', error);
+        updateStudentUwbStatus('Sensor offline', 'error');
+        toggleStudentUwbError(error.message || 'Unable to reach Raspberry Pi');
+    } finally {
+        studentUwbPanelState.isFetching = false;
+    }
+}
+function populateStudentUwbFields(data) {
+    if (!studentUwbPanelState.elements || !studentUwbPanelState.elements.fields) {
+        return;
+    }
+    Object.keys(studentUwbPanelState.elements.fields).forEach(key => {
+        setStudentUwbFieldValue(key, data[key]);
+    });
+}
+function setStudentUwbFieldValue(field, value) {
+    const target = studentUwbPanelState.elements.fields[field];
+    if (!target) {
+        return;
+    }
+    if (value === undefined || value === null || value === '') {
+        target.textContent = '--';
+        return;
+    }
+    if (['A', 'B', 'C', 'x', 'y', 'z'].includes(field)) {
+        target.textContent = formatUwbNumber(value, 2);
+        return;
+    }
+    if (field === 'weight') {
+        target.textContent = formatUwbNumber(value, 1);
+        return;
+    }
+    if (field === 'last_update') {
+        target.textContent = formatUwbTimestamp(value);
+        return;
+    }
+    target.textContent = value;
+}
+function updateStudentUwbStatus(message, state = 'idle') {
+    if (!studentUwbPanelState.elements || !studentUwbPanelState.elements.status) {
+        return;
+    }
+    const statusEl = studentUwbPanelState.elements.status;
+    statusEl.textContent = message;
+    statusEl.classList.remove('live', 'error');
+    if (state === 'live') {
+        statusEl.classList.add('live');
+    } else if (state === 'error') {
+        statusEl.classList.add('error');
+    }
+}
+function toggleStudentUwbError(message = '') {
+    if (!studentUwbPanelState.elements || !studentUwbPanelState.elements.error) {
+        return;
+    }
+    if (message) {
+        studentUwbPanelState.elements.error.textContent = message;
+        studentUwbPanelState.elements.error.hidden = false;
+    } else {
+        studentUwbPanelState.elements.error.textContent = '';
+        studentUwbPanelState.elements.error.hidden = true;
+    }
+}
+function formatUwbNumber(value, decimals = 2) {
+    const num = Number(value);
+    return Number.isFinite(num) ? num.toFixed(decimals) : value;
+}
+function formatUwbTimestamp(value) {
+    try {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) {
+            return value;
+        }
+        return date.toLocaleString(undefined, {
+            hour12: true,
+            hour: 'numeric',
+            minute: '2-digit',
+            second: '2-digit',
+            month: 'short',
+            day: 'numeric'
+        });
+    } catch (error) {
+        return value;
+    }
+}
+
+
 // 🔴 REAL-TIME SENSOR FUNCTIONS - FIXED
 // ========================================
 
@@ -71,8 +245,8 @@ function initializeSensorClient() {
         return false;
     }
     
-    // Create sensor client (prefer WebSocket, fallback to polling)
-    sensorClient = new window.SensorClient(true);
+    // Create sensor client (force polling fallback)
+    sensorClient = new window.SensorClient(false);
     
     // Register callbacks
     sensorClient.on('onData', handleSensorData);
@@ -88,11 +262,6 @@ function initializeSensorClient() {
  * ✅ FIXED: Proper CORS headers and error handling
  */
 async function startSensorReception(measurementType = null) {
-    if (!sensorClient) {
-        console.error('❌ Sensor client not initialized');
-        return false;
-    }
-    
     if (!currentStudent || !currentStudent.user_id) {
         console.error('❌ No current student');
         return false;
@@ -130,12 +299,28 @@ async function startSensorReception(measurementType = null) {
         
         console.log(`✅ User set on UWB server: ${result.user_id}`);
         
-        // Start sensor client
-        sensorClient.start(currentStudent.user_id, measurementType);
-        sensorClient.setActive(true);
-        isReceivingLiveData = true;
+        let clientStarted = false;
+        if (sensorClient && typeof sensorClient.start === 'function') {
+            try {
+                sensorClient.start(currentStudent.user_id, measurementType);
+                sensorClient.setActive(true);
+                clientStarted = true;
+                console.log('🔴 LIVE sensor reception started');
+            } catch (clientError) {
+                console.error('❌ Sensor client failed to start, enabling polling fallback:', clientError);
+            }
+        } else {
+            console.warn('⚠️ Sensor client not initialized, enabling polling fallback');
+        }
         
-        console.log('🔴 LIVE sensor reception started');
+        useUwbPolling = !clientStarted;
+        startUwbPolling(measurementType);
+        isReceivingLiveData = clientStarted || useUwbPolling;
+        
+        if (useUwbPolling) {
+            console.warn('⚠️ UWB polling fallback active');
+        }
+        
         return true;
         
     } catch (error) {
@@ -145,6 +330,10 @@ async function startSensorReception(measurementType = null) {
             stack: error.stack,
             name: error.name
         });
+        
+        useUwbPolling = true;
+        startUwbPolling(measurementType);
+        isReceivingLiveData = useUwbPolling;
         
         // Show user-friendly error
         showError(`Failed to connect to sensors: ${error.message}\n\nPlease check:\n1. UWB server is running\n2. IP address is correct (${SENSOR_CONFIG.UWB_SERVER})\n3. Network connection is working`);
@@ -156,7 +345,8 @@ async function startSensorReception(measurementType = null) {
  * Stop receiving sensor data
  */
 async function stopSensorReception() {
-    if (!sensorClient) return;
+    stopUwbPolling();
+    useUwbPolling = false;
     
     try {
         console.log('📡 Clearing user from UWB server');
@@ -178,11 +368,59 @@ async function stopSensorReception() {
         console.warn('⚠️ Error clearing user (non-critical):', error);
     }
     
-    sensorClient.stop();
-    sensorClient.setActive(false);
+    if (sensorClient) {
+        sensorClient.stop();
+        sensorClient.setActive(false);
+    }
+    
     isReceivingLiveData = false;
     
     console.log('🔴 LIVE sensor reception stopped');
+}
+
+function startUwbPolling(measurementType) {
+    stopUwbPolling();
+    
+    if (!useUwbPolling) {
+        return;
+    }
+    
+    const interval = measurementType === 'weight'
+        ? SENSOR_CONFIG.POLL_INTERVAL_ACTIVE
+        : SENSOR_CONFIG.POLL_INTERVAL_IDLE;
+    
+    const poll = async () => {
+        if (!useUwbPolling) {
+            stopUwbPolling();
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${SENSOR_CONFIG.UWB_SERVER}${SENSOR_CONFIG.UWB_POLL_ENDPOINT}`, {
+                mode: 'cors',
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const payload = await response.json();
+            if (!payload.success || !payload.data) {
+                throw new Error(payload.error || 'No data from UWB server');
+            }
+            handleSensorData(payload.data);
+        } catch (err) {
+            console.warn('⚠️ UWB polling failed:', err.message);
+        }
+    };
+    
+    poll();
+    uwbPollTimer = setInterval(poll, interval);
+}
+
+function stopUwbPolling() {
+    if (uwbPollTimer) {
+        clearInterval(uwbPollTimer);
+        uwbPollTimer = null;
+    }
 }
 
 /**
@@ -258,6 +496,10 @@ function getCurrentMeasurementModal() {
     }
     
     return null;
+}
+
+function isMeasurementModalOpen() {
+    return getCurrentMeasurementModal() !== null;
 }
 
 // ========================================
@@ -354,6 +596,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initializeAudio();
     checkStudentLogin();
     setupEventListeners();
+    initializeStudentUwbPanel();
     
     // 🔴 NEW: Initialize sensor client
     if (initializeSensorClient()) {
@@ -1104,6 +1347,44 @@ async function continueFromStandingReach() {
     document.getElementById('jumpInstructionModal').style.display = 'flex';
 }
 
+function playJumpVideo() {
+    const video = document.getElementById('jumpInstructionVideo');
+    if (!video) {
+        return;
+    }
+
+    video.pause();
+    video.currentTime = 0;
+
+    video.removeEventListener('ended', handleJumpInstructionComplete);
+    video.addEventListener('ended', handleJumpInstructionComplete, { once: true });
+
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(error => console.warn('Unable to autoplay jump video:', error));
+    }
+}
+
+function skipJumpVideo() {
+    handleJumpInstructionComplete();
+}
+
+function handleJumpInstructionComplete() {
+    const video = document.getElementById('jumpInstructionVideo');
+    if (video) {
+        video.pause();
+        video.currentTime = 0;
+        video.removeEventListener('ended', handleJumpInstructionComplete);
+    }
+
+    const modal = document.getElementById('jumpInstructionModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+
+    startJumpReachMeasurement();
+}
+
 // ========================================
 // 🔴 JUMP REACH WITH LIVE SENSORS
 // ========================================
@@ -1382,6 +1663,7 @@ window.startStandingReachMeasurement = startStandingReachMeasurement;
 window.restartStandingReachMeasurement = restartStandingReachMeasurement;
 window.continueFromStandingReach = continueFromStandingReach;
 window.startJumpReachMeasurement = startJumpReachMeasurement;
+window.getLatestUwbData = () => latestUwbPayload;
 
 console.log('✅ Student Portal JavaScript FULLY LOADED WITH REAL-TIME SENSORS! 🔴');
 console.log('🚀 FEATURES:');
