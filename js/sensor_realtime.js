@@ -15,13 +15,13 @@
 
 const SensorConfig = {
     // 🔴 CRITICAL: UPDATE THESE IP ADDRESSES TO MATCH YOUR RASPBERRY PI
-    FLASK_API_BASE: 'http://192.168.254.103:5001/api/v1',
+    FLASK_API_BASE: 'http://192.168.18.118:5001/api/v1',
     PHP_API_BASE: 'api/sensor_data.php',
-    UWB_SERVER: 'http://192.168.254.103:5000',
+    UWB_SERVER: 'http://192.168.18.118:5000',
     
     // WebSocket configuration
-    WEBSOCKET_URL: 'ws://192.168.254.103:5001',
-    WEBSOCKET_ENABLED: true,
+    WEBSOCKET_URL: 'ws://192.168.18.118:5001',
+    WEBSOCKET_ENABLED: false,
     
     // Polling configuration
     POLL_INTERVAL: 500, // milliseconds

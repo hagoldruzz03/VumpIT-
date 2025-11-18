@@ -364,6 +364,100 @@ body {
                 0 4px 12px rgba(30, 201, 124, 0.3);
 }
 
+/* Live UWB Sensor Panel */
+.uwb-live-panel {
+    grid-column: 1 / -1;
+    background: rgba(255, 255, 255, 0.96);
+    border-radius: 22px;
+    padding: 24px 28px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.uwb-panel-header {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.uwb-panel-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: #1ec97c;
+}
+
+.uwb-panel-subtitle {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.uwb-status {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(46, 197, 148, 0.18);
+    color: #0f9d72;
+    align-self: flex-start;
+}
+
+.uwb-status.live {
+    background: rgba(16, 185, 129, 0.15);
+    color: #047857;
+}
+
+.uwb-status.error {
+    background: rgba(239, 68, 68, 0.15);
+    color: #b91c1c;
+}
+
+.uwb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px;
+}
+
+.uwb-card {
+    padding: 16px;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #ffffff, #f7fafc);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.uwb-card.wide {
+    grid-column: span 2;
+}
+
+.uwb-card-label {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    font-weight: 600;
+}
+
+.uwb-card-value {
+    margin: 6px 0 0;
+    font-size: 26px;
+    font-weight: 700;
+    color: #101828;
+}
+
+.uwb-panel-error {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #b91c1c;
+}
+
 /* START Button - Optimized for 1024x600 */
 .btn-start {
     background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);

@@ -1147,6 +1147,100 @@ body {
     margin-bottom: 15px;
 }
 
+/* Live UWB Panel */
+.uwb-live-panel {
+    margin-top: 24px;
+    padding: 24px 28px;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.12);
+    backdrop-filter: blur(6px);
+}
+
+.uwb-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.uwb-panel-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.uwb-panel-subtitle {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+}
+
+.uwb-status {
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.1);
+    color: #1d4ed8;
+}
+
+.uwb-status.live {
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+}
+
+.uwb-status.error {
+    background: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
+}
+
+.uwb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+}
+
+.uwb-card {
+    padding: 18px;
+    border-radius: 22px;
+    background: linear-gradient(163deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.uwb-card.wide {
+    grid-column: span 2;
+}
+
+.uwb-card-label {
+    margin: 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    font-weight: 600;
+}
+
+.uwb-card-value {
+    margin: 6px 0 0;
+    font-size: 28px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.uwb-panel-error {
+    margin: 20px 0 0;
+    font-size: 15px;
+    color: #b91c1c;
+    font-weight: 600;
+}
+
 /* Loading State */
 .loading {
     text-align: center;
@@ -1212,6 +1306,18 @@ body {
     
     .user-table {
         min-width: 800px;
+    }
+
+    .uwb-live-panel {
+        padding: 20px;
+    }
+
+    .uwb-grid {
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    }
+
+    .uwb-card.wide {
+        grid-column: span 1;
     }
 
     .modal-fullscreen-header {
